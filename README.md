@@ -14,6 +14,7 @@
 - 單元測試（`tests/run.lua`）15 項通過。
 - 已在支援直排的分支 [koreader-tategumi](https://github.com/m-tky/koreader-tategumi) v2026.10.1 測試（Linux 模擬器）：兩種鍵盤都正常，不用修改 patch。
 - 已在 Kindle Oasis 2 實機測試（koreader-tategumi v2026.10.1）：注音輸入正常。
+- 已在 Kindle Oasis 2 實機測試（koreader-tategumi 每夜版 v2026.12.13-200，2026-12-17）：注音輸入正常。單元測試 15 項也通過。
 
 ## 安裝
 
