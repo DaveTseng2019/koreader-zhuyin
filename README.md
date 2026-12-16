@@ -12,7 +12,8 @@
 
 - 已在 Linux 版 KOReader v2026.07.1 測試：鍵盤畫得出來，兩種鍵盤都能輸入「你」。
 - 單元測試（`tests/run.lua`）15 項通過。
-- Kindle 實機尚未測試。
+- 已在支援直排的分支 [koreader-tategumi](https://github.com/m-tky/koreader-tategumi) v2026.10.1 測試（Linux 模擬器）：兩種鍵盤都正常，不用修改 patch。
+- 已在 Kindle Oasis 2 實機測試（koreader-tategumi v2026.10.1）：注音輸入正常。
 
 ## 安裝
 
@@ -30,9 +31,10 @@
 1. 開啟選單：設定（齒輪）→ Device → Keyboard → Keyboard layouts。
 2. 翻到清單的最後一頁，勾選「注音（大千）」與「注音（許氏）」。
 3. 開啟任何文字輸入框，例如檔案瀏覽器的搜尋。
-4. 長按鍵盤上的 🌐 鍵。
-   畫面會出現「Keyboard layout」對話框。
-5. 選「注音（大千）」或「注音（許氏）」，再按「Switch to layout」。
+4. 短按鍵盤上的 🌐 鍵，依序切換已勾選的鍵盤。
+5. 也可以長按 🌐，再按「⋮」，開啟「Keyboard layout」對話框。
+   選「注音（大千）」或「注音（許氏）」，再按「Switch to layout」。
+   長按後的小選單會把兩種注音都顯示成「zh」。
 
 啟用「Remember last layout」後，KOReader 會記住上次用的鍵盤。
 
