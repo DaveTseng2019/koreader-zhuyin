@@ -223,6 +223,96 @@ function M.setup(opts)
         ime:clear_stack()
     end
 
+    -- Stand-in input box that edits nothing. generic_ime only calls
+    -- delChar:raw_method_call() and addChars:raw_method_call() on the box it gets.
+    local function nothing() end
+    local silent_box = {
+        delChar = { raw_method_call = nothing },
+        addChars = { raw_method_call = nothing },
+    }
+
+    -- Press → count times. Only the last press edits the real input box.
+    -- notes: every delChar/addChars on a real box lays out the text again, and that is slow
+    --        on e-ink devices, so the first presses go to silent_box. This is safe because the
+    --        number of chars in the "[...]" hint and the number of chars on stage do not change
+    --        between presses (every candidate is one character, and the shown count depends on
+    --        the candidate list only). The unit tests check it. Ceiling: a dictionary with
+    --        multi-character candidates breaks this. Then press with the real box every time.
+    local function pressRight(inputbox, count)
+        for _i = 1, count - 1 do
+            ime:wrappedAddChars(silent_box, "→")
+        end
+        ime:wrappedAddChars(inputbox, "→")
+    end
+
+    -- Find out what a tap on the input box means. Nothing in the input box is changed here.
+    -- The hint in the text is "[" c1 c2 ... cn ["…"] "]" and the cursor is behind "]".
+    -- Returns "pick", k (tap on the k-th shown candidate), "more", n (tap on "…", n candidates
+    -- are shown) or nil (not a tap on the hint, or not enough information).
+    local function tapTarget(inputbox, ges)
+        local hint_count = ime.hint_char_count
+        if not (hint_count and hint_count > 0 and ime:hasCandidates()) then
+            return
+        end
+        local dimen = inputbox._frame_textwidget and inputbox._frame_textwidget.dimen
+        local text_widget = inputbox.text_widget
+        local charlist = inputbox.charlist
+        if not (dimen and text_widget and charlist and ges and ges.pos) then
+            return
+        end
+        -- The input box has a ScrollTextWidget. The layout functions are in the TextBoxWidget inside it.
+        local tbw = text_widget.text_widget or text_widget
+        if not (tbw.use_xtext and tbw.getCharPosAtXY and tbw._getXYForCharPos and tbw.line_height_px) then
+            return
+        end
+        local last = inputbox.charpos - 1 -- "]"
+        local first = inputbox.charpos - hint_count -- "["
+        if first < 1 or charlist[first] ~= "[" or charlist[last] ~= "]" then
+            return
+        end
+        -- Same coordinates as InputText:onTapTextBox.
+        local offset = inputbox.margin + inputbox.bordersize + inputbox.padding
+        local x = ges.pos.x - dimen.x - offset
+        local y = ges.pos.y - dimen.y - offset
+        local pos = tbw:getCharPosAtXY(x, y)
+        -- A tap right of the end of a line gives the first char of the next line. Ignore it.
+        local _x, char_y = tbw:_getXYForCharPos(pos)
+        if char_y ~= math.floor(y / tbw.line_height_px) * tbw.line_height_px then
+            return
+        end
+        if pos < first or pos > last then
+            return
+        end
+        local more = charlist[last - 1] == "…"
+        local shown = last - first - 1 - (more and 1 or 0)
+        if more and pos >= last - 1 then
+            return "more", shown
+        end
+        if pos == first then
+            return "pick", 1
+        end
+        if pos == last then
+            return "pick", shown
+        end
+        return "pick", pos - first
+    end
+
+    local function wrappedTapTextBox(inputbox, arg, ges)
+        local action, count = tapTarget(inputbox, ges)
+        if action == "pick" then
+            -- Same as pressing → count times, then confirming.
+            pressRight(inputbox, count)
+            ime:separate(inputbox)
+            return true
+        elseif action == "more" then
+            -- Same as pressing → once for every shown candidate: the next candidates.
+            pressRight(inputbox, count)
+            return true
+        end
+        ime:separate(inputbox)
+        return inputbox.onTapTextBox:raw_method_call(arg, ges)
+    end
+
     local wrapInputBox = function(inputbox)
         if inputbox[wrap_flag] == nil then
             inputbox[wrap_flag] = true
@@ -246,8 +336,8 @@ function M.setup(opts)
             -- Move to other input box.
             table.insert(wrappers, util.wrapMethod(inputbox, "unfocus", nil, separate))
             table.insert(wrappers, util.wrapMethod(inputbox, "onCloseKeyboard", nil, separate))
-            -- Gestures to move cursor.
-            table.insert(wrappers, util.wrapMethod(inputbox, "onTapTextBox", nil, separate))
+            -- Gestures to move cursor. A tap on a candidate picks it (see wrappedTapTextBox).
+            table.insert(wrappers, util.wrapMethod(inputbox, "onTapTextBox", wrappedTapTextBox, nil))
             table.insert(wrappers, util.wrapMethod(inputbox, "onHoldTextBox", nil, separate))
             table.insert(wrappers, util.wrapMethod(inputbox, "onSwipeTextBox", nil, separate))
 
