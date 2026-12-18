@@ -8,6 +8,9 @@
 兩種鍵盤都是在螢幕上點按，不需要實體鍵盤。
 適用於沒有實體鍵盤的電子書閱讀器，例如 Kindle Oasis 2。
 
+Android 版：[zhuyin-android](https://github.com/DaveTseng2019/zhuyin-android)。
+它使用同一份字典與同樣的大千、許氏按鍵對照。
+
 ## 測試狀態
 
 - 已在 Linux 版 KOReader v2026.07.1 測試：鍵盤畫得出來，兩種鍵盤都能輸入「你」。
